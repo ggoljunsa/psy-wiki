@@ -302,6 +302,21 @@
   .info > table, .warn > table, .tip > table, .joke > table,
   .analogy > table, .def > table, .quiz > table, .exam > table { background: #fff; }
 
+  /* {mini} 새끼문제 · [* 각주] · ~~취소선~~ (알고위키에서 이식, 2026-12-01) */
+  .mini { background: #eef6ff; border-left: 4px solid #1d65b3; padding: 10px 14px; margin: 14px 0 6px; border-radius: 6px; }
+  .mini::before { content: "✏️ 바로 풀어보기  "; font-weight: 700; color: #1d65b3; }
+  .mini > p:first-child { display: inline; }
+  .mini > :last-child { margin-bottom: 0; }
+  .mini > table { background: #fff; }
+  .mini + details.answer { margin-top: 0; }
+  sup.fn a { color: #1d65b3; text-decoration: none; font-size: 0.78em; margin-left: 1px; }
+  .fn-list { margin-top: 32px; padding-top: 10px; border-top: 1px solid #ccc; font-size: 0.9em; }
+  .fn-list .fn-title { font-weight: 700; margin-bottom: 6px; }
+  .fn-list ol { list-style: none; padding-left: 0; }
+  .fn-list li { margin: 4px 0; }
+  .fn-list .fn-back { text-decoration: none; color: #1d65b3; }
+  del { color: #888; }
+
   details.answer {
     background: #f4f4f4;
     border: 1px solid var(--border);
