@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>심리학으로의 여행 · 기말 모의고사</title>
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b70;--line:#ddd;--ok:#1a7f37;--bad:#c62828;--acc:#3557c4;--card:#f6f7f9}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#e8e8ea;--mut:#9a9aa0;--line:#333;--ok:#4cc36b;--bad:#ff6b6b;--acc:#7f9cff;--card:#1f1f22}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 14px;display:flex;gap:10px;align-items:center;z-index:5}
+header h1{font-size:15px;margin:0;flex:1}
+#timer{font-variant-numeric:tabular-nums;font-weight:700}
+#cnt{color:var(--mut);font-size:13px}
+main{max-width:760px;margin:0 auto;padding:14px}
+.sec{font-weight:700;margin:22px 0 8px;font-size:15px;color:var(--acc)}
+.q{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;background:var(--card)}
+.q .stem{margin-bottom:8px;white-space:pre-wrap}
+.q .num{font-weight:700;margin-right:4px}
+.q .ch{font-size:12px;color:var(--mut);margin-left:6px}
+label.opt{display:flex;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;align-items:flex-start}
+label.opt:hover{background:rgba(127,127,127,.08)}
+label.opt input{margin-top:5px}
+label.opt .m{min-width:1.4em;font-weight:600}
+input[type=text]{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 40px}
+.graded label.opt{cursor:default}
+.opt.right{background:rgba(26,127,55,.14)!important}
+.opt.wrongpick{background:rgba(198,40,40,.14)!important;text-decoration:line-through}
+.res{margin-top:8px;font-size:14px;border-top:1px dashed var(--line);padding-top:8px;display:none}
+.graded .res{display:block}
+.res .v{font-weight:700}
+.res .v.o{color:var(--ok)} .res .v.x{color:var(--bad)}
+.res .src{color:var(--mut);font-size:12px;margin-top:4px}
+.q.isok{border-left:4px solid var(--ok)} .q.isx{border-left:4px solid var(--bad)}
+#score{display:none;border:2px solid var(--acc);border-radius:10px;padding:12px 14px;margin:12px 0}
+#score table{border-collapse:collapse;font-size:14px;margin-top:6px}
+#score td{padding:2px 10px 2px 0}
+.onlywrong .q.isok{display:none}
+.mut{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header><h1 id="title">기말 모의고사</h1><span id="cnt"></span><span id="timer"></span></header>
+<main>
+<p class="mut" id="intro"></p>
+<div id="score"></div>
+<form id="f" autocomplete="off"></form>
+<div class="bar">
+  <button id="submit" type="button">제출하고 채점</button>
+  <button id="wrong" type="button" class="ghost" style="display:none">틀린 문제만 보기</button>
+  <button id="reset" type="button" class="ghost">처음부터 다시</button>
+</div>
+</main>
+<script>
+(function(){
+var P=new URLSearchParams(location.search), SET=P.get('set')||'1', KEY='psymock:'+SET;
+var D, st=JSON.parse(localStorage.getItem(KEY)||'{}'); st.a=st.a||{};
+var M='①②③④⑤';
+function save(){localStorage.setItem(KEY,JSON.stringify(st))}
+function norm(s){return (s||'').toLowerCase().normalize('NFC').replace(/[\s\-·‧_.,'"’()（）\[\]]/g,'')}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+fetch('mock'+SET+'.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){D=d;render()});
+function render(){
+  document.title=D.title; document.getElementById('title').textContent=D.title;
+  document.getElementById('intro').innerHTML='객관식 '+D.mc.length+'문항(5지선다, 정답 1개) · 단답형 '+D.sa.length+'문항(명칭 쓰기) · 제한 '+D.minutes+'분. 답은 이 기기에 자동 저장됩니다. 제출하면 채점·해설이 나옵니다.';
+  var h='<div class="sec">Ⅰ. 객관식</div>';
+  D.mc.forEach(function(q){
+    h+='<div class="q" id="q'+q.n+'"><div class="stem"><span class="num">'+q.n+'.</span>'+esc(q.q)+'<span class="ch">'+esc(q.ch)+'</span></div>';
+    q.opts.forEach(function(o,i){h+='<label class="opt" data-i="'+(i+1)+'"><input type="radio" name="m'+q.n+'" value="'+(i+1)+'"'+(st.a[q.n]==i+1?' checked':'')+'><span class="m">'+M[i]+'</span><span>'+esc(o)+'</span></label>'});
+    h+='<div class="res"></div></div>';
+  });
+  h+='<div class="sec">Ⅱ. 단답형 (명칭을 쓰시오)</div>';
+  D.sa.forEach(function(q){
+    h+='<div class="q" id="q'+q.n+'"><div class="stem"><span class="num">'+q.n+'.</span>'+esc(q.q)+'<span class="ch">'+esc(q.ch)+'</span></div><input type="text" name="s'+q.n+'" value="'+esc(st.a[q.n]||'')+'" placeholder="답"><div class="res"></div></div>';
+  });
+  var f=document.getElementById('f'); f.innerHTML=h;
+  f.addEventListener('input',function(e){var t=e.target, n=t.name.slice(1); if(st.done)return; st.a[n]=t.value; if(!st.t0){st.t0=Date.now()} save(); count()});
+  count(); if(st.done) grade(); tick(); setInterval(tick,1000);
+}
+function count(){var k=0; for(var n in st.a) if(String(st.a[n]).trim()) k++; document.getElementById('cnt').textContent=k+'/'+(D.mc.length+D.sa.length)}
+function tick(){var el=document.getElementById('timer'); if(!st.t0){el.textContent=D.minutes+':00';return}
+  var e=((st.done||Date.now())-st.t0)/1000, left=D.minutes*60-e, s=Math.abs(Math.round(left));
+  el.textContent=(left<0?'+':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); el.style.color=left<0?'var(--bad)':'';}
+function grade(){
+  var f=document.getElementById('f'); f.classList.add('graded');
+  f.querySelectorAll('input').forEach(function(i){i.disabled=true});
+  var ok=0, by={};
+  function tally(ch,g){by[ch]=by[ch]||[0,0]; by[ch][1]++; if(g){by[ch][0]++; ok++}}
+  D.mc.forEach(function(q){
+    var pick=+st.a[q.n]||0, g=pick===q.ans, box=document.getElementById('q'+q.n);
+    box.classList.add(g?'isok':'isx'); tally(q.ch,g);
+    box.querySelectorAll('label.opt').forEach(function(l){var i=+l.dataset.i; if(i===q.ans)l.classList.add('right'); else if(i===pick)l.classList.add('wrongpick')});
+    box.querySelector('.res').innerHTML='<span class="v '+(g?'o':'x')+'">'+(g?'정답':'오답')+'</span> · 정답 '+M[q.ans-1]+(pick&&!g?' (내 답 '+M[pick-1]+')':pick?'':' (무응답)')+'<div>'+esc(q.exp)+'</div><div class="src">출처: '+esc(q.src)+'</div>';
+  });
+  D.sa.forEach(function(q){
+    var my=st.a[q.n]||'', cand=[q.ans].concat(q.alts||[]).map(norm), g=!!norm(my)&&cand.indexOf(norm(my))>=0, box=document.getElementById('q'+q.n);
+    box.classList.add(g?'isok':'isx'); tally(q.ch,g);
+    box.querySelector('.res').innerHTML='<span class="v '+(g?'o':'x')+'">'+(g?'정답':'오답')+'</span> · 정답: <b>'+esc(q.ans)+'</b>'+(q.alts&&q.alts.length?' <span class="mut">(인정: '+esc(q.alts.join(', '))+')</span>':'')+(g?'':' · 내 답: '+esc(my||'무응답'))+'<div>'+esc(q.exp)+'</div><div class="src">출처: '+esc(q.src)+'</div>'+(g?'':'<button type="button" class="ghost" style="margin-top:6px;padding:3px 10px;font-size:13px" data-ok="'+q.n+'">내 답도 맞음(표기 차이)</button>');
+  });
+  st.ov=st.ov||{};
+  Object.keys(st.ov).forEach(function(n){var b=document.getElementById('q'+n); if(b&&b.classList.contains('isx')){b.classList.remove('isx');b.classList.add('isok');ok++; var q=D.sa.filter(function(x){return x.n==n})[0]; by[q.ch][0]++; var bt=b.querySelector('[data-ok]'); if(bt)bt.remove()}});
+  var tot=D.mc.length+D.sa.length, mins=Math.round((st.done-st.t0)/60000)||0;
+  var rows=''; for(var c in by) rows+='<tr><td>'+esc(c)+'</td><td>'+by[c][0]+' / '+by[c][1]+'</td></tr>';
+  var sc=document.getElementById('score'); sc.style.display='block';
+  sc.innerHTML='<b style="font-size:20px">'+ok+' / '+tot+'</b> ('+Math.round(ok/tot*100)+'점 환산) · 소요 '+mins+'분<table>'+rows+'</table>';
+  document.getElementById('wrong').style.display=''; document.getElementById('submit').style.display='none';
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',function(e){var n=e.target.dataset&&e.target.dataset.ok; if(n){st.ov=st.ov||{}; st.ov[n]=1; save(); location.reload()}});
+document.getElementById('submit').onclick=function(){
+  var miss=D.mc.length+D.sa.length-Object.keys(st.a).filter(function(n){return String(st.a[n]).trim()}).length;
+  if(miss&&!confirm('안 푼 문항이 '+miss+'개 있습니다. 제출할까요?'))return;
+  st.done=Date.now(); if(!st.t0)st.t0=st.done; save(); grade();
+};
+document.getElementById('wrong').onclick=function(){var f=document.getElementById('f'); f.classList.toggle('onlywrong'); this.textContent=f.classList.contains('onlywrong')?'전부 보기':'틀린 문제만 보기'};
+document.getElementById('reset').onclick=function(){if(confirm('답을 모두 지우고 다시 풉니다.')){localStorage.removeItem(KEY);location.reload()}};
+})();
+</script>
+</body>
+</html>
