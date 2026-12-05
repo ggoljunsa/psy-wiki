@@ -66,7 +66,7 @@ function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;'
 fetch('mock'+SET+'.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){D=d;render()});
 function render(){
   document.title=D.title; document.getElementById('title').textContent=D.title;
-  document.getElementById('intro').innerHTML='객관식 '+D.mc.length+'문항(5지선다, 정답 1개) · 단답형 '+D.sa.length+'문항(명칭 쓰기) · 제한 '+D.minutes+'분. 답은 이 기기에 자동 저장됩니다. 제출하면 채점·해설이 나옵니다.';
+  document.getElementById('intro').innerHTML=[1,2,3].map(function(k){return k==SET?'<b>'+k+'회</b>':'<a href="?set='+k+'">'+k+'회</a>'}).join(' · ')+'<br>객관식 '+D.mc.length+'문항(5지선다, 정답 1개) · 단답형 '+D.sa.length+'문항(명칭 쓰기) · 제한 '+D.minutes+'분. 답은 이 기기에 자동 저장됩니다. 제출하면 채점·해설이 나옵니다.';
   var h='<div class="sec">Ⅰ. 객관식</div>';
   D.mc.forEach(function(q){
     h+='<div class="q" id="q'+q.n+'"><div class="stem"><span class="num">'+q.n+'.</span>'+esc(q.q)+'<span class="ch">'+esc(q.ch)+'</span></div>';
